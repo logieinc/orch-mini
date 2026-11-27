@@ -154,10 +154,13 @@ function browserConfig(
     sourceMaps: true,
   };
   if (browser.up) cfg.preLaunchTask = upLabel(stack, svcName);
+  const runtimeArgs: string[] = [];
   if (browser.window) {
     const [ancho, alto] = browser.window.split('x');
-    cfg.runtimeArgs = [`--window-size=${ancho},${alto}`];
+    runtimeArgs.push(`--window-size=${ancho},${alto}`);
   }
+  if (browser.args) runtimeArgs.push(...browser.args);
+  if (runtimeArgs.length > 0) cfg.runtimeArgs = runtimeArgs;
 
   if (hasRepo(svc)) {
     const slug = repoSlug(svc.repo);
@@ -172,6 +175,16 @@ function browserConfig(
     cfg.sourceMapPathOverrides = {
       'webpack:///*': '${webRoot}/*',
     };
+    // Next 15 (y otros bundlers) escriben en los source maps la ruta absoluta de ADENTRO del container
+    // (file:///workspace/<repo>/...). Sin esto VS Code no encuentra los fuentes y los breakpoints no pegan.
+    const mount = repoMountTarget(svc, slug);
+    if (mount) {
+      const overrides = cfg.sourceMapPathOverrides as Record<string, string>;
+      overrides[`file://${mount}/*`] = '${webRoot}/*';
+      overrides[`${mount}/*`] = '${webRoot}/*';
+    }
+    // Las dependencias no traen sus .map: sin esto la consola de debug se llena de "Could not read source map".
+    cfg.resolveSourceMapLocations = ['**', '!**/node_modules/**'];
   }
 
   return cfg;

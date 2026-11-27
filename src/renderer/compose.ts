@@ -60,6 +60,10 @@ export function renderCompose(stack: Stack): string {
       entry.image = svc.image;
     }
 
+    if (svc.platform !== undefined) {
+      entry.platform = svc.platform;
+    }
+
     if (svc.working_dir !== undefined) {
       entry.working_dir = svc.working_dir;
     }
@@ -113,6 +117,10 @@ export function renderCompose(stack: Stack): string {
         const namedVol = extractNamedVolume(v);
         if (namedVol) namedVolumes.add(namedVol);
       }
+    }
+
+    if (svc.entrypoint !== undefined) {
+      entry.entrypoint = svc.entrypoint;
     }
 
     if (svc.command !== undefined) {

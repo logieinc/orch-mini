@@ -142,6 +142,12 @@ services:
 
 El path es relativo al `stack.yaml`. El contenido se inline al `environment:` del container en tiempo de render.
 
+Si el archivo puede no existir todavía (por ejemplo, una clave que genera una task del mismo stack después del primer `up`), `${file:<path>:-<default>}` usa el default en lugar de fallar, como el `:-` del shell. Solo cubre el archivo inexistente: cualquier otro error de lectura sigue fallando.
+
+```yaml
+      API_KEY: ${file:secrets/api-key.txt:-pendiente-semilla}
+```
+
 ## Crear DBs declarativamente
 
 Para services postgres, listá las DBs lógicas en `databases:`. `om` genera un script SQL idempotente y lo auto-monta en `/docker-entrypoint-initdb.d/`:
@@ -315,6 +321,23 @@ services:
     volumes:
       - ${STACK_DIR}/init/init-dbs.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
 ```
+
+## Imágenes ya armadas: `platform:` y `entrypoint:`
+
+Para correr una imagen que no se puede rebuildear (por ejemplo un artefacto
+firmado para una certificación) tal cual viene, cambiando solo cómo arranca:
+
+```yaml
+services:
+  api-security:
+    image: <registro>/api-security@sha256:0513e469...   # fijada por digest
+    platform: linux/amd64        # la imagen solo existe para amd64: en Apple Silicon corre emulada
+    entrypoint: ["node"]         # reemplaza el ENTRYPOINT (su script lee secretos de AWS)
+    command: ["dist/src/main.js"]  # pasan a ser los argumentos del entrypoint
+    port: 7240
+```
+
+Los dos van tal cual al `docker-compose.yaml` y aceptan `by_mode`.
 
 ## Stacks que necesitan otro stack: `requires:`
 

@@ -95,6 +95,9 @@ const vscodeBrowserSchema = z.object({
   // espera a que la url responda (preLaunchTask). Para pantallas que viven en
   // un container (noVNC, por ejemplo) y que no tiene sentido abrir sin él.
   up: z.boolean().optional(),
+  // Argumentos extra de Chrome (`runtimeArgs`), por ejemplo `--host-resolver-rules=...` para abrir
+  // un sitio con su nombre de producción apuntando a un container local.
+  args: z.array(z.string()).optional(),
 });
 
 const vscodeServiceSchema = z.object({
@@ -142,6 +145,10 @@ const serviceSchema = z
     // stack standalone).
     extra_networks: z.array(z.string().min(1)).optional(),
     image: z.string().optional(),
+    // Plataforma de la imagen (linux/amd64, linux/arm64). Para imágenes que
+    // solo existen para una arquitectura: en una Mac con Apple Silicon una
+    // imagen solo amd64 corre emulada y Docker no la elige sola.
+    platform: z.string().min(1).optional(),
     build: z.string().optional(),
     repo: z.string().optional(),
     ref: z.string().optional(),
@@ -176,6 +183,10 @@ const serviceSchema = z
     // Si el dev declaró manualmente un volume cuyo target coincide con
     // <working_dir>/<dir>, no se duplica.
     shadow_dirs: z.array(z.string().min(1)).optional(),
+    // Reemplaza el ENTRYPOINT de la imagen. Para correr una imagen ya armada
+    // (p.ej. un artefacto firmado que no se puede rebuildear) sin su script
+    // de arranque; `command:` pasa a ser los argumentos de este entrypoint.
+    entrypoint: z.union([z.string(), z.array(z.string())]).optional(),
     command: z.union([z.string(), z.array(z.string())]).optional(),
     databases: z.array(z.string().min(1)).optional(),
     vscode: vscodeServiceSchema.optional(),
